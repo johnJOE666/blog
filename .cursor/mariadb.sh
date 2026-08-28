@@ -11,8 +11,6 @@ SOCKET="$DATADIR/mysqld.sock"
 PIDFILE="$DATADIR/mysqld.pid"
 LOG="$DATADIR/mysqld.log"
 
-export BLOG_DB_SOCKET="$SOCKET"
-
 mkdir -p "$DATADIR"
 
 # Initialise the data directory the first time only.
@@ -36,6 +34,8 @@ nohup mariadbd --no-defaults \
     --pid-file="$PIDFILE" \
     --bind-address=127.0.0.1 \
     --port=3306 \
+    --character-set-server=utf8mb4 \
+    --collation-server=utf8mb4_general_ci \
     >"$LOG" 2>&1 &
 
 # Wait for readiness.

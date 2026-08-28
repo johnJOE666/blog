@@ -27,10 +27,12 @@ fi
 # ---------------------------------------------------------------------------
 # 2. Database server + seed data
 # ---------------------------------------------------------------------------
-# shellcheck source=/dev/null
-source "$REPO_ROOT/.cursor/mariadb.sh"
-SOCKET="${BLOG_DB_SOCKET:-$HOME/.local/share/mariadb-blog/mysqld.sock}"
-MYSQL=(mysql --no-defaults --socket="$SOCKET" -uroot)
+# Run as a subprocess (not sourced) so its "exit" does not stop this script.
+"$REPO_ROOT/.cursor/mariadb.sh"
+SOCKET="${BLOG_DB_DATADIR:-$HOME/.local/share/mariadb-blog}/mysqld.sock"
+# blog.sql is UTF-8 but has no "SET NAMES", so force the client charset to
+# utf8mb4; otherwise the import defaults to latin1 and mangles the Chinese text.
+MYSQL=(mysql --no-defaults --default-character-set=utf8mb4 --socket="$SOCKET" -uroot)
 
 echo "Ensuring database and user exist..."
 "${MYSQL[@]}" <<'SQL'
@@ -72,13 +74,15 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# 3. Sync Django migration state and search index
+# 3. Sync Django migration state
 # ---------------------------------------------------------------------------
 # The seed data already contains the full schema, so mark migrations as applied
 # rather than re-running them. Harmless (no-op) on subsequent runs.
 "$PY" manage.py migrate --fake --noinput
 
-# Rebuild the Whoosh full-text search index from the seeded articles.
-"$PY" manage.py rebuild_index --noinput || true
+# NOTE: the repository ships a prebuilt Whoosh full-text index (whoosh_index/)
+# that matches the bundled blog.sql seed data, so we do not rebuild it here.
+# Some rows in the legacy dump contain non-UTF-8 bytes that make a full
+# rebuild_index run fail; the committed index avoids that and search works.
 
 echo "Install complete."
