@@ -1,0 +1,17 @@
+{
+  "name": "StormSha Blog (Django 1.11)",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": "."
+  },
+  "user": "ubuntu",
+  "install": "./.cursor/install.sh",
+  "start": "./.cursor/start.sh",
+  "terminals": [
+    {
+      "name": "django",
+      "command": "./.cursor/run-server.sh"
+    }
+  ],
+  "ports": [8000, 3306]
+}
